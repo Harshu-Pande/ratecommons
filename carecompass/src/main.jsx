@@ -1,13 +1,17 @@
 import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import '@fontsource-variable/public-sans'
 import '@fontsource-variable/source-serif-4'
 import App from './App'
 import './index.css'
 
-createRoot(document.getElementById('root')).render(
+const app = (
   <StrictMode>
     <BrowserRouter><App /></BrowserRouter>
-  </StrictMode>,
+  </StrictMode>
 )
+const root = document.getElementById('root')
+// pages are prerendered at build time (scripts/prerender.mjs): take over that markup instead of redrawing it
+if (root.firstElementChild) hydrateRoot(root, app)
+else createRoot(root).render(app)

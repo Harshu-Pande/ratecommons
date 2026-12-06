@@ -3,6 +3,28 @@
 The design doc is the blueprint; this file records where reality changed it.
 Newest first. One entry per lesson: what we saw, what we changed.
 
+## 2026-12-05 (late): search engines could not index the site; www moves to a Cloudflare Worker with prerendered pages
+- Nobody found RateCommons in Google or AI answers. Live checks: every response from www.ratecommons.org (HF Space
+  custom domain) carried `Link: <https://huggingface.co/spaces/Harshu-Pande/ratecommons-api>; rel="canonical"`, which
+  HF adds after the app responds (also on custom domains; no override). /robots.txt, /sitemap.xml and /llms.txt returned
+  the SPA index.html (200), unknown paths returned 200 (soft 404), raw HTML was a 1.2 KB empty React shell (AI crawlers do
+  not run JavaScript), one meta description on every page, no JSON-LD.
+- A Cloudflare Transform Rule cannot strip that header: www is a DNS-only CNAME to hf.space (no cf-ray), so its traffic
+  never passes through Cloudflare. Lesson: check `cf-ray` before planning any Cloudflare rule for a host.
+- Fix: the Worker `ratecommons` (wrangler.jsonc at the repo root, Workers Builds on push) serves the site from static
+  assets and passes /api/*, /mcp, /gradio_api/*, /data/shop/*, /.well-known/* to harshu-pande-ratecommons-api.hf.space
+  (dropping HF's Link header). Static asset requests are free and unmetered; only proxied calls and 404s run the script.
+  The bare domain also goes to the Worker, so a POST to ratecommons.org/mcp is proxied instead of 301-ed (it had been
+  broken again: the 2026-11-13 apex Worker was gone).
+- Prerender: `npm run build` = vite build + SSR build of src/entry-server.jsx + scripts/prerender.mjs, which renders every
+  route in src/site/seo.js with react-dom/static (waits for lazy pages) into dist/<path>.html with its own title,
+  description, canonical, robots and JSON-LD; plus 404.html, sitemap.xml, llms.txt. main.jsx hydrates. No browser in
+  the build, so it runs on Workers Builds and in the Space's Docker build alike. cloud/server/main.py serves the same
+  layout (path.html, real 404s, legacy 301s) for when the Space serves the site.
+- Data: the 2026-11-25 `shop all` wrote shop/v1 only (no `prefix=shop/v2`, no `sites clean`), so /care stayed on the
+  2026-11-10 release. A full `sites clean` (all states + META) re-run on 2026-12-05. Lesson: after a shop rebuild, run
+  `sites clean` and check shop/v2/meta/version.json changed.
+
 ## 2026-11-13: hospital files in the MCP/API; ratecommons.org/mcp broke behind the www redirect
 - MCP clients saved with `https://ratecommons.org/mcp` failed after the move to Cloudflare: the apex answers 301 to
   www, and a 301 turns the POST into a GET. Fix: a Cloudflare Worker on `ratecommons.org/*` proxies /mcp, /api/*,

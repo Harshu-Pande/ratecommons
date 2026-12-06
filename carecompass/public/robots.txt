@@ -1,0 +1,8 @@
+# RateCommons: every crawler, search and AI alike, is welcome to read the site.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /data/shop/
+Disallow: /mcp
+
+Sitemap: https://www.ratecommons.org/sitemap.xml

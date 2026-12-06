@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ChevronDown, Menu, X } from 'lucide-react'
 import { Wordmark } from '../components/Logo'
+import { useRouteHead } from './ui'
 
 export const GITHUB = 'https://github.com/Harshu-Pande/ratecommons'
 export const HF = 'https://huggingface.co/ratecommons'
@@ -137,6 +138,7 @@ export function SiteFooter() {
 }
 
 export default function SiteLayout() {
+  useRouteHead()
   const loc = useLocation()
   useEffect(() => {
     if (loc.hash) {

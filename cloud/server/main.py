@@ -73,13 +73,34 @@ if os.path.isdir(SITE):
         cc = ("no-store" if p == "meta/version.json" else "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800")
         return FileResponse(f, media_type="application/json; charset=utf-8", headers={"Cache-Control": cc, **SEC})
 
+    LEGACY = {"results": "/care/results", "choose-a-plan": "/care/choose-a-plan", "your-rights": "/care/your-rights",
+              "resources": "/care/resources"}
+    SITE_ROOT = os.path.realpath(SITE)
+
+    def _inside(p: str) -> bool:
+        return p.startswith(SITE_ROOT + os.sep) and os.path.isfile(p)
+
     @app.get("/{path:path}")
     async def site(path: str, request: Request):
+        # Same layout as the Cloudflare Worker: every page is a prerendered file (/methodology -> methodology.html),
+        # unknown paths get the 404 page with status 404 (soft 404s hurt search), legacy patient paths redirect.
         full = os.path.realpath(os.path.join(SITE, path))
-        if path and full.startswith(os.path.realpath(SITE) + os.sep) and os.path.isfile(full):
+        if path and _inside(full) and not path.startswith("_"):
             cc = ("public, max-age=31536000, immutable" if path.startswith("assets/") else
                   "public, max-age=2592000" if path.startswith("ocr/") else "public, max-age=300")
             return FileResponse(full, headers={"Cache-Control": cc, **SEC})
         if path.startswith(("api/", "assets/", "ocr/")):
             return JSONResponse({"error": "not found"}, 404)
+        clean = path.strip("/")
+        if clean in LEGACY:
+            q = f"?{request.url.query}" if request.url.query else ""
+            return Response(status_code=301, headers={"Location": LEGACY[clean] + q})
+        if path.endswith("/") and clean:
+            return Response(status_code=301, headers={"Location": "/" + clean})
+        page = os.path.realpath(os.path.join(SITE, (clean or "index") + ".html"))
+        if _inside(page):
+            return FileResponse(page, headers={"Cache-Control": "no-cache", **SEC})
+        nf = os.path.join(SITE, "404.html")
+        if os.path.isfile(nf):
+            return FileResponse(nf, status_code=404, headers={"Cache-Control": "no-cache", **SEC})
         return FileResponse(os.path.join(SITE, "index.html"), headers={"Cache-Control": "no-cache", **SEC})

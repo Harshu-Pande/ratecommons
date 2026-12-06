@@ -1,0 +1,19 @@
+// Cloudflare Worker that serves www.ratecommons.org (Workers Builds, connected to this repo, deploys it on push).
+// The site is the prerendered build of carecompass/; the query engine stays on the Hugging Face Space.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ratecommons",
+  "main": "carecompass/worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "build": {
+    "command": "cd carecompass && npm ci --no-audit --no-fund && npm run build",
+    "watch_dir": "carecompass/src"
+  },
+  "assets": {
+    "directory": "carecompass/dist",
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "observability": { "enabled": true }
+}

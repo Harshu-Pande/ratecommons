@@ -1,0 +1,98 @@
+// Build step after `vite build` and the SSR build: writes a complete static HTML file for every public page, so search
+// engines and AI crawlers that do not run JavaScript read the real page. Also writes sitemap.xml, llms.txt and 404.html.
+// The browser then hydrates the same markup (src/main.jsx), so people see the same page with no flash.
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const dist = join(root, 'dist')
+const ssr = join(root, 'dist-ssr', 'entry-server.js')
+
+const { render } = await import(pathToFileURL(ssr).href)
+const seo = await import(pathToFileURL(join(root, 'src', 'site', 'seo.js')).href)
+const { SITE, BRAND, TAGLINE, PAGES, NOT_FOUND, MCP, GITHUB, HF, fullTitle, jsonLd } = seo
+
+const template = readFileSync(join(dist, 'index.html'), 'utf8')
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+function head(page, path) {
+  const meta = page || NOT_FOUND
+  const title = fullTitle(page)
+  const url = page ? `${SITE}${path === '/' ? '/' : path}` : null
+  const ld = jsonLd(page)
+  return [
+    `<title>${esc(title)}</title>`,
+    `<meta name="description" content="${esc(meta.description)}" />`,
+    `<meta name="robots" content="${meta.noindex || !page ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1'}" />`,
+    url ? `<link rel="canonical" href="${url}" />` : '',
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="${BRAND}" />`,
+    `<meta property="og:title" content="${esc(title)}" />`,
+    `<meta property="og:description" content="${esc(meta.description)}" />`,
+    url ? `<meta property="og:url" content="${url}" />` : '',
+    `<meta name="twitter:card" content="summary" />`,
+    ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : '',
+  ].filter(Boolean).join('\n    ')
+}
+
+function page(html, page, path) {
+  let out = template
+  // drop the template's generic head tags; ours replace them
+  out = out.replace(/\s*<title>[\s\S]*?<\/title>/, '')
+  out = out.replace(/\s*<meta name="description"[^>]*>/, '')
+  out = out.replace(/\s*<meta property="og:[^"]+"[^>]*>/g, '')
+  out = out.replace('</head>', `    ${head(page, path)}\n  </head>`)
+  if (!out.includes('<div id="root"></div>')) throw new Error('index.html has no empty #root to fill')
+  return out.replace('<div id="root"></div>', `<div id="root">${html}</div>`)
+}
+
+function fileFor(path) {
+  if (path === '/') return join(dist, 'index.html')
+  return join(dist, `${path.slice(1)}.html`) // served at /path (no trailing slash) by Cloudflare and the Space
+}
+
+const written = []
+for (const path of Object.keys(PAGES)) {
+  const html = await render(path)
+  if (!html || html.length < 200) throw new Error(`prerender of ${path} came back empty`)
+  const f = fileFor(path)
+  mkdirSync(dirname(f), { recursive: true })
+  writeFileSync(f, page(html, { path, ...PAGES[path] }, path))
+  written.push(path)
+}
+// 404 page (served with status 404 by the Worker and the Space)
+writeFileSync(join(dist, '404.html'), page(await render('/this-page-does-not-exist'), null, null))
+
+// sitemap: indexable pages only
+const today = new Date().toISOString().slice(0, 10)
+const urls = written.filter((p) => !PAGES[p].noindex).map((p) =>
+  `  <url><loc>${SITE}${p === '/' ? '/' : p}</loc><lastmod>${today}</lastmod></url>`)
+writeFileSync(join(dist, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`)
+
+// llms.txt: a short map of the site for AI agents (https://llmstxt.org)
+const line = (p) => `- [${PAGES[p].title}](${SITE}${p === '/' ? '/' : p}): ${PAGES[p].description}`
+const llms = `# ${BRAND}
+
+> ${TAGLINE} RateCommons parses the machine-readable files that US health insurers must publish under the federal Transparency in Coverage rule, plus hospital price files, and makes them free to search, download and query. No account, no API key, no tracking.
+
+Coverage: Cigna, Aetna, Anthem, Blue Cross Blue Shield companies and UnitedHealthcare negotiated rates, about 3,200 hospital price files, and Medicare benchmarks. Negotiated rates are contract rates insurers publish; they are not a patient's bill or out-of-pocket cost. A missing rate means "no published rate", not "out of network". Licensed CPT descriptor text is not included; code numbers are.
+
+## Use it from an AI assistant
+- MCP server (streamable HTTP, no key): ${MCP}
+- JSON API: POST ${SITE}/api/tool/<name>; tool list and schemas at ${SITE}/api/tools
+- Setup guide: ${SITE}/ai
+
+## Pages
+${['/', '/care', '/explore', '/ai', '/data', '/coverage', '/methodology', '/for/providers', '/for/employers', '/for/researchers', '/for/developers', '/care/your-rights', '/care/how-prices-work', '/privacy', '/about'].filter((p) => PAGES[p]).map(line).join('\n')}
+
+## Data and code
+- Datasets (Parquet, CC BY 4.0): ${HF}
+- Source code (Apache-2.0): ${GITHUB}
+- Cite as: RateCommons, ${SITE}, with the release month you used.
+`
+writeFileSync(join(dist, 'llms.txt'), llms)
+
+if (!existsSync(join(dist, 'robots.txt'))) throw new Error('public/robots.txt missing from the build')
+console.log(`prerendered ${written.length} pages + 404.html, sitemap (${urls.length} urls), llms.txt`)

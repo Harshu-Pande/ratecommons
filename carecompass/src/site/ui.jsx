@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { NOT_FOUND, SITE, fullTitle, pageFor } from './seo'
 import { Check, Copy, Lock } from 'lucide-react'
 
 export const PAYER_LABEL = { aetna: 'Aetna', anthem: 'Anthem', bcbs: 'Blue Cross Blue Shield', cigna: 'Cigna', uhc: 'UnitedHealthcare' }
@@ -88,6 +90,37 @@ export async function callTool(name, args, { signal } = {}) {
   return d
 }
 
+function setMeta(attr, key, value) {
+  let el = document.head.querySelector(`meta[${attr}="${key}"]`)
+  if (!el) { el = document.createElement('meta'); el.setAttribute(attr, key); document.head.appendChild(el) }
+  el.setAttribute('content', value)
+}
+
+/** Title, description, canonical and robots for the current route, from the table in seo.js (the build writes the
+ *  same values into each page's static HTML). Runs as a layout effect in SiteLayout, before pages' own effects. */
+export function useRouteHead() {
+  const { pathname, search } = useLocation()
+  useLayoutEffect(() => {
+    const page = pageFor(pathname)
+    const meta = page || NOT_FOUND
+    document.title = fullTitle(page)
+    setMeta('name', 'description', meta.description)
+    setMeta('property', 'og:title', document.title)
+    setMeta('property', 'og:description', meta.description)
+    const url = page ? `${SITE}${page.path === '/' ? '/' : page.path}` : `${SITE}${pathname}`
+    setMeta('property', 'og:url', url)
+    let link = document.head.querySelector('link[rel="canonical"]')
+    if (!page) { if (link) link.remove() } else {
+      if (!link) { link = document.createElement('link'); link.setAttribute('rel', 'canonical'); document.head.appendChild(link) }
+      link.setAttribute('href', url)
+    }
+    // filled-in tool and price views (?tool=..., ?code=...) are copies of their page for search engines
+    setMeta('name', 'robots', !page || meta.noindex || search ? 'noindex, follow' : 'index, follow')
+  }, [pathname, search])
+}
+
+/** A page may name a more specific title for a filled-in view (an Explore tool); otherwise the table's title stands. */
 export function usePageTitle(title) {
-  useEffect(() => { document.title = title ? `${title} | RateCommons` : 'RateCommons: what health insurers actually pay' }, [title])
+  const { search } = useLocation()
+  useEffect(() => { if (title && search) document.title = `${title} | RateCommons` }, [title, search])
 }
