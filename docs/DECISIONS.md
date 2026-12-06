@@ -3,6 +3,19 @@
 The design doc is the blueprint; this file records where reality changed it.
 Newest first. One entry per lesson: what we saw, what we changed.
 
+## 2026-12-06: www cutover to the Cloudflare Worker is done; how to roll back
+- www.ratecommons.org is a custom domain of the Worker "ratecommons" (Cloudflare account dashboard, Workers & Pages).
+  The old DNS-only `CNAME www → harshu-pande-ratecommons-api.hf.space` was deleted to attach it.
+  Rollback: remove the Worker's custom domain, re-add that CNAME (DNS only); the Space still has www as its custom domain.
+- The apex ratecommons.org stays an A record with Cloudflare's redirect rule to www. A GET redirects fine, but a POST to
+  ratecommons.org/mcp is redirected too, and MCP clients do not follow it: always give out https://www.ratecommons.org/mcp.
+- Workers Builds: leave the dashboard build command empty (wrangler.jsonc's build.command runs the build) and the watch
+  paths at carecompass/* and wrangler.jsonc. A root "npm run build" made the builder pip-install the Python project and fail.
+- Saving a Space variable rebuilds the Space by itself; no separate factory rebuild is needed to release RC_CODE_REF.
+- Google Search Console: domain property ratecommons.org (TXT record in Cloudflare DNS), sitemap submitted 2026-12-06.
+- Open: Cloudflare injects its analytics beacon (static.cloudflareinsights.com) and our CSP blocks it; turn the zone's
+  Web Analytics / RUM injection off rather than allowing it, since the site promises no tracking.
+
 ## 2026-12-05 (late): search engines could not index the site; www moves to a Cloudflare Worker with prerendered pages
 - Nobody found RateCommons in Google or AI answers. Live checks: every response from www.ratecommons.org (HF Space
   custom domain) carried `Link: <https://huggingface.co/spaces/Harshu-Pande/ratecommons-api>; rel="canonical"`, which

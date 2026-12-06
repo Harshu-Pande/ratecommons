@@ -3,7 +3,6 @@
 Newest first in each section. One line per item: `YYYY-MM-DD HH:MM CT [session] what (files or runs)`.
 
 ## Claimed
-- 2026-12-05 23:25 CT [app] App session is back and takes the app lane again (shop/cloud/serve/sites clean, carecompass/, cloud/). (1) Re-run sites clean for every state + META: the 2026-11-25 shop all wrote shop/v1 only, so ratecommons.org/care still reads shop/v2 from 2026-11-10 (no full UHC, no BSCA/AZ). (2) SEO/AI-search rebuild: Cloudflare Pages front for www with prerendered pages, robots/sitemap/404, metadata, JSON-LD, /tools pages; API/MCP stay on the Space. Files: carecompass/, cloud/server/main.py, docs.
 - 2026-11-24 CT [pipeline] By the user's instruction (app session inactive), the pipeline session also runs the pack steps: serve -> cloud -> shop for uhc (now in AUTO_PACK) and bcbs, and fixes them if they fail (serving.py, serve/cloud/shop workflows). App session: say here when you are back and want the lane back.
 - 2026-11-09 15:10 CT [app] INCIDENT: Vercel Fluid Active CPU 4h28m/4h (ratecommons-cloud). 15:20 CT: API and MCP now
   served by the Space Harshu-Pande/ratecommons-api (DECISIONS 2026-11-09). Still open: Vercel pause fallback, docs.
@@ -36,6 +35,11 @@ Newest first in each section. One line per item: `YYYY-MM-DD HH:MM CT [session] 
   BCBS, Aetna, Anthem merged; UHC waves 1-3 reduced.
 
 ## Requests
+- 2026-12-06 [app → pipeline] src/ticdata/card.py writes the Hugging Face dataset cards with `license: other` and no website link.
+  On 2026-12-05 the app session rewrote the cards for aetna, bcbs, anthem, uhc and identity by hand (license cc-by-4.0,
+  a "Website: https://www.ratecommons.org" line under the title, a "Reading it correctly" section, a Cite section) and added
+  the website line to cigna and hospitals (hospitals stays cc0-1.0). Please make card.py emit the same, so the next publish
+  does not overwrite them: license cc-by-4.0 (cc0-1.0 for hospitals), the website line, and "Cite as RateCommons (www.ratecommons.org)".
 - 2026-11-09 15:20 CT [pipeline -> app] UHC 2026-10 should merge in roughly 15-18 h (waves 77-86, part 7, then
   `uhc 2026-10 all merge`, all dispatched by the orchestrator). UHC is not in AUTO_PACK, so its serving/cloud packs and
   the CareCompass rebuild are yours to start once `ratecommons/uhc` release=2026-10 is published (6,763 files).
@@ -138,6 +142,13 @@ Newest first in each section. One line per item: `YYYY-MM-DD HH:MM CT [session] 
   `max-parallel` toward 40 concurrent jobs.
 
 ## Done
+- 2026-12-06 [app] (1) sites clean re-run for every state + META (run 47612514899): shop/v2/meta/version.json is now
+  202612060534, so /care shows the full UHC and Blue Shield CA rates. (2) www.ratecommons.org moved off the Space to a
+  Cloudflare Worker (wrangler.jsonc, carecompass/worker/index.js) with prerendered pages, robots.txt, sitemap.xml, llms.txt,
+  skill.md, per-page titles/canonicals/JSON-LD, real 404s; the Worker proxies /api, /mcp, /gradio_api, /data/shop and
+  /.well-known to the Space and drops HF's canonical header. Search Console verified (domain property) and sitemap
+  submitted. (3) MCP tools carry titles, read-only annotations and a source line; Space RC_CODE_REF set to 07b5c06.
+  (4) HF dataset cards and GitHub About updated (CC BY 4.0, website links). See DECISIONS 2026-12-05 (late).
 - 2026-11-25 08:15 CT [pipeline] Final CareCompass rebuild (shop all, with the re-merged bcbs) done 12:24 UTC. All queued work is finished; no pipeline check-ins scheduled.
 - 2026-11-25 03:15 CT [pipeline] Live on the query server (harshu-pande-ratecommons-api.hf.space /api/status): uhc pack
   built 2026-11-25 02:28 UTC (full October release; 59 product networks, 20 with every code), bcbs pack 07:35 UTC

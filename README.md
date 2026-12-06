@@ -6,8 +6,8 @@
 
 A free, public, deduplicated dataset of the negotiated rates that health insurers publish under
 the federal Transparency in Coverage (TiC) rule. It comes with free tools to query it: a web app,
-an MCP connector for AI assistants, and CareCompass, a price-shopping app for patients.
-Everything runs on free, no-card services: GitHub Actions, Hugging Face, Kaggle and Vercel.
+an MCP connector for AI assistants, and a price-shopping page for patients.
+Everything runs on free, no-card services: GitHub Actions, Hugging Face, Kaggle and Cloudflare.
 
 - Design doc (the blueprint): https://claude.ai/artifact/7d81McCZzQwiNqL6i28pNK
 - Where reality changed the blueprint, newest first: [docs/DECISIONS.md](docs/DECISIONS.md)
