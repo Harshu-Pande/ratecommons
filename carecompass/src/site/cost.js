@@ -33,7 +33,9 @@ export function passes(s) {
 // "Brain MRI" -> "brain MRI", "CMP blood test" stays; "a"/"an" by the first letter (every short name here follows it)
 export const lc = (s) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s)
 export const art = (s) => (/^[aeiou]/i.test(s) ? 'an' : 'a')
-export const aShort = (p) => `${art(p.short)} ${lc(p.short)}`
+// in a sentence, "a therapy (60 min)" reads badly: services with a bracket in the short name use the full name
+const phrase = (p) => (p.kind !== 'imaging' && p.short.includes('(') ? p.name : p.short)
+export const aShort = (p) => `${art(phrase(p))} ${lc(phrase(p))}`
 const IMAGING_NOTE = ' Hospital prices include a separate facility fee, so they run above this office rate.'
 
 export const money = (x) => (x == null ? '—' : x >= 20 ? `$${Math.round(x).toLocaleString('en-US')}` : `$${x.toFixed(2)}`)
