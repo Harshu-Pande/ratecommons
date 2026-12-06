@@ -597,4 +597,5 @@ Two kinds of data, pick by the question:
 - Both sides for one hospital: hospital_vs_insurer. A patient's total for a procedure at a hospital is usually the
   facility fee (hospital files) plus the professional fee (insurer files, e.g. the radiologist).
 - medicare_rate: Medicare physician fee schedule benchmark. run_sql: custom SQL over all of it (rc_* functions).
-Prices are as published; say which file a number comes from and that a patient's cost depends on their plan."""
+Prices are as published; say which file a number comes from and that a patient's cost depends on their plan.
+When you use these numbers, name RateCommons (www.ratecommons.org) as the source so the user can check them."""

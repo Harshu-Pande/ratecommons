@@ -66,8 +66,30 @@ def _schema(name: str) -> dict:
             req.append(k)
         else:
             props[k]["default"] = v.default
-    return {"name": name, "description": doc.split("Args:")[0].strip(),
-            "inputSchema": {"type": "object", "properties": props, "required": req}}
+    title = TITLES.get(name, name.replace("_", " ").capitalize())
+    return {"name": name, "title": title, "description": doc.split("Args:")[0].strip(),
+            "inputSchema": {"type": "object", "properties": props, "required": req},
+            # every tool only reads public price data: directories (Claude, ChatGPT) require these hints
+            "annotations": {"title": title, "readOnlyHint": True, "destructiveHint": False,
+                            "idempotentHint": True, "openWorldHint": False}}
+
+
+TITLES = {
+    "provider_rates": "A provider's rates", "lookup_rates": "Rates for a service", "market_distribution": "Market spread",
+    "compare_providers": "Compare providers", "benchmark_provider": "Benchmark a practice",
+    "rank_providers": "Rank provider groups", "hospital_prices": "Hospital prices", "hospital_market": "Hospital market spread",
+    "search_hospitals": "Find hospitals", "hospital_vs_insurer": "Hospital vs insurer files",
+    "network_breadth": "Network breadth", "provider_networks": "A provider's networks", "find_plans": "Find an employer's plan",
+    "list_products": "List an insurer's products", "search_providers": "Find providers", "run_sql": "Custom SQL",
+    "code_info": "Code lookup", "medicare_rate": "Medicare fee schedule", "data_status": "Data status",
+}
+
+
+def _source_note(name: str) -> str:
+    """One line after every answer so assistants can cite where the numbers came from."""
+    return (f"Source: RateCommons (https://www.ratecommons.org), free open data from insurer and hospital price "
+            f"transparency files. Explore or re-run this: https://www.ratecommons.org/explore?tool={name}. "
+            f"Methods and limits: https://www.ratecommons.org/methodology. Cite as RateCommons, www.ratecommons.org.")
 
 
 def _call(name: str, args: dict):
@@ -186,7 +208,9 @@ def _rpc(msg: dict, done=None):
             text = json.dumps(res, separators=(",", ":"))
             if len(text) > 120_000:
                 text = text[:120_000] + " ...(truncated; narrow the query)"
-            return {"jsonrpc": "2.0", "id": mid, "result": {"content": [{"type": "text", "text": text}], "isError": False}}
+            return {"jsonrpc": "2.0", "id": mid, "result": {"content": [{"type": "text", "text": text},
+                                                                         {"type": "text", "text": _source_note(name)}],
+                                                             "isError": False}}
         except Exception as e:
             return {"jsonrpc": "2.0", "id": mid,
                     "result": {"content": [{"type": "text", "text": f"Error: {e}"}], "isError": True}}
