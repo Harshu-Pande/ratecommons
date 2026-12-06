@@ -23,7 +23,7 @@ export const stateSlug = (st) => STATES[st].toLowerCase().replace(/[^a-z]+/g, '-
 // The data gate: a page only exists where the numbers stand on enough independent evidence
 export const GATE = { places: 20, tins: 10, payers: 2, payerMin: 3, placeholder: 0.5 }
 export function passes(s) {
-  if (!s) return false
+  if (!s || s.incomplete) return false
   const payers = Object.values(s.payers || {}).filter((p) => p.n >= GATE.payerMin).length
   return s.places >= GATE.places && s.tins >= GATE.tins && payers >= GATE.payers && s.placeholder < GATE.placeholder
 }

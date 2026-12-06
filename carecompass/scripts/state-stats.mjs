@@ -12,16 +12,23 @@ const PAYERS = ['aetna', 'anthem', 'bcbs', 'cigna', 'uhc']
 const [states, outDir = 'out'] = [process.argv[2]?.split(',').filter(Boolean) || [], process.argv[3]]
 mkdirSync(outDir, { recursive: true })
 
+// A file that still fails after the retries (Hugging Face rate-limits busy runners) is skipped and its service is
+// marked incomplete, which keeps it out of the /cost pages (see passes() in src/site/cost.js)
+let failed = []
 async function get(path, tries = 8) {
+  let last = ''
   for (let i = 0; i < tries; i++) {
     try {
       const r = await fetch(`${BASE}/${path}`)
       if (r.status === 404) return null
       if (r.ok) return await r.json()
-    } catch { /* retry */ }
+      last = `HTTP ${r.status}`
+    } catch (e) { last = String(e?.cause?.code || e) }
     await new Promise((s) => setTimeout(s, Math.min(60000, 1000 * 2 ** i)))
   }
-  throw new Error(`fetch failed: ${path}`)
+  console.log(JSON.stringify({ skipped: path, error: last }))
+  failed.push(path)
+  return null
 }
 
 async function pool(items, n, fn) {
@@ -81,16 +88,19 @@ function summarize(places, proc, st) {
 }
 
 const idx = await get('meta/zip3.json')
+if (!idx) throw new Error('meta/zip3.json unavailable')
 for (const st of states) {
   const t0 = Date.now()
   const z3s = Object.entries(idx).filter(([, v]) => v[3].includes(st)).map(([z]) => z)
   const procs = {}
   for (const proc of PROCS) {
+    failed = []
     const files = await pool(z3s, 16, (z) => get(`offers/${proc.id}/${z}-${st}.json`))
     const places = []
     for (const f of files) if (f) for (const p of f.places) { p.g = f.g || {}; places.push(p) }
     if (!places.length) continue
     procs[proc.id] = summarize(places, proc, st)
+    if (failed.length) procs[proc.id].incomplete = failed.length
   }
   writeFileSync(join(outDir, `${st}.json`), JSON.stringify({ state: st, built: new Date().toISOString(), procs }))
   console.log(JSON.stringify({ state: st, zip3: z3s.length, procs: Object.keys(procs).length, seconds: Math.round((Date.now() - t0) / 1000) }))

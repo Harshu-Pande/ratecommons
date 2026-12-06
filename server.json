@@ -1,0 +1,10 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "org.ratecommons/ratecommons",
+  "title": "RateCommons",
+  "description": "Free US health insurer and hospital negotiated rates (price transparency), with Medicare benchmarks.",
+  "version": "1.0.0",
+  "websiteUrl": "https://www.ratecommons.org/ai",
+  "repository": { "url": "https://github.com/Harshu-Pande/ratecommons", "source": "github" },
+  "remotes": [{ "type": "streamable-http", "url": "https://www.ratecommons.org/mcp" }]
+}

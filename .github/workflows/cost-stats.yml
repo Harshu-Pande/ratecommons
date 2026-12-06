@@ -4,7 +4,9 @@ name: cost-stats
 #   gh workflow run cost-stats.yml
 # then download the "cost-stats" artifact into carecompass/src/data/cost/ and commit (the site build reads it there).
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      groups: { description: 'JSON list of state groups, e.g. ["CA","ID,MT"]; empty = all', required: false, default: "" }
 
 permissions:
   contents: read
@@ -18,8 +20,7 @@ jobs:
       fail-fast: false
       max-parallel: 12
       matrix:
-        states: [CA, TX, FL, NY, PA, IL, OH, GA, NC, MI, "NJ,CT", "VA,MD", "WA,OR", "MA,RI,NH,VT,ME", "AZ,NM,NV,UT",
-                 "TN,KY,WV", "IN,WI", "MO,KS,NE,IA", "MN,ND,SD,MT,WY,ID", "CO,OK,AR", "LA,MS,AL", "SC,DE,DC", "AK,HI,PR"]
+        states: ${{ fromJson(inputs.groups != '' && inputs.groups || '["CA","TX","FL","NY","PA","IL","OH","GA","NC","MI","NJ,CT","VA,MD","WA,OR","MA,RI,NH,VT,ME","AZ,NM,NV,UT","TN,KY,WV","IN,WI","MO,KS,NE,IA","MN,ND,SD,MT,WY,ID","CO,OK,AR","LA,MS,AL","SC,DE,DC","AK,HI,PR"]') }}
     defaults:
       run: { working-directory: carecompass }
     steps:
