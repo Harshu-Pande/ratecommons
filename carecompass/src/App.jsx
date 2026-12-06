@@ -20,6 +20,7 @@ const Methodology = lazy(() => import('./site/Methodology'))
 const Privacy = lazy(() => import('./site/Privacy'))
 const About = lazy(() => import('./site/About'))
 const NotFound = lazy(() => import('./pages/NotFound'))
+const Cost = lazy(() => import('./site/Cost'))
 
 const Loading = () => <div className="flex min-h-[50vh] items-center justify-center text-ink-mute">Loading…</div>
 
@@ -52,6 +53,9 @@ export default function App() {
             <Route path="methodology" element={<Methodology />} />
             <Route path="privacy" element={<Privacy />} />
             <Route path="about" element={<About />} />
+            <Route path="cost" element={<Cost />} />
+            <Route path="cost/:proc" element={<Cost />} />
+            <Route path="cost/:proc/:st" element={<Cost />} />
             <Route path="results" element={<Legacy to="/care/results" />} />
             <Route path="choose-a-plan" element={<Legacy to="/care/choose-a-plan" />} />
             <Route path="your-rights" element={<Legacy to="/care/your-rights" />} />

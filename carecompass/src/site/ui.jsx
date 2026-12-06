@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { NOT_FOUND, SITE, fullTitle, pageFor } from './seo'
+import { getPageData } from './pagedata'
 import { Check, Copy, Lock } from 'lucide-react'
 
 export const PAYER_LABEL = { aetna: 'Aetna', anthem: 'Anthem', bcbs: 'Blue Cross Blue Shield', cigna: 'Cigna', uhc: 'UnitedHealthcare' }
@@ -100,8 +101,16 @@ function setMeta(attr, key, value) {
  *  same values into each page's static HTML). Runs as a layout effect in SiteLayout, before pages' own effects. */
 export function useRouteHead() {
   const { pathname, search } = useLocation()
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    const on = () => setTick((t) => t + 1)
+    window.addEventListener('rc-head', on)
+    return () => window.removeEventListener('rc-head', on)
+  }, [])
   useLayoutEffect(() => {
-    const page = pageFor(pathname)
+    // generated pages (/cost/...) carry their own title and description in their page data
+    const gen = getPageData((pathname || '/').replace(/\/+$/, '') || '/')
+    const page = pageFor(pathname) || (gen?.title ? gen : null)
     const meta = page || NOT_FOUND
     document.title = fullTitle(page)
     setMeta('name', 'description', meta.description)
@@ -116,7 +125,7 @@ export function useRouteHead() {
     }
     // filled-in tool and price views (?tool=..., ?code=...) are copies of their page for search engines
     setMeta('name', 'robots', !page || meta.noindex || search ? 'noindex, follow' : 'index, follow')
-  }, [pathname, search])
+  }, [pathname, search, tick])
 }
 
 /** A page may name a more specific title for a filled-in view (an Explore tool); otherwise the table's title stands. */

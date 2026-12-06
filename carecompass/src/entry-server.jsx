@@ -3,6 +3,8 @@ import { StrictMode } from 'react'
 import { prerenderToNodeStream } from 'react-dom/static'
 import { StaticRouter } from 'react-router'
 import App from './App'
+export { setPageData } from './site/pagedata'
+export { buildCost } from './site/cost'
 
 export async function render(url) {
   const { prelude } = await prerenderToNodeStream(

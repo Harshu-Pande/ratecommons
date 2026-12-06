@@ -1,7 +1,7 @@
 // Build step after `vite build` and the SSR build: writes a complete static HTML file for every public page, so search
 // engines and AI crawlers that do not run JavaScript read the real page. Also writes sitemap.xml, llms.txt and 404.html.
 // The browser then hydrates the same markup (src/main.jsx), so people see the same page with no flash.
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dist = join(root, 'dist')
 const ssr = join(root, 'dist-ssr', 'entry-server.js')
 
-const { render } = await import(pathToFileURL(ssr).href)
+const { render, setPageData, buildCost } = await import(pathToFileURL(ssr).href)
 const seo = await import(pathToFileURL(join(root, 'src', 'site', 'seo.js')).href)
 const { SITE, BRAND, TAGLINE, PAGES, NOT_FOUND, MCP, GITHUB, HF, fullTitle, jsonLd } = seo
 
@@ -36,7 +36,7 @@ function head(page, path) {
   ].filter(Boolean).join('\n    ')
 }
 
-function page(html, page, path) {
+function page(html, page, path, data) {
   let out = template
   // drop the template's generic head tags; ours replace them
   out = out.replace(/\s*<title>[\s\S]*?<\/title>/, '')
@@ -44,7 +44,8 @@ function page(html, page, path) {
   out = out.replace(/\s*<meta property="og:[^"]+"[^>]*>/g, '')
   out = out.replace('</head>', `    ${head(page, path)}\n  </head>`)
   if (!out.includes('<div id="root"></div>')) throw new Error('index.html has no empty #root to fill')
-  return out.replace('<div id="root"></div>', `<div id="root">${html}</div>`)
+  const embed = data ? `\n    <script id="page-data" type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>` : ''
+  return out.replace('<div id="root"></div>', `<div id="root">${html}</div>${embed}`)
 }
 
 function fileFor(path) {
@@ -61,13 +62,37 @@ for (const path of Object.keys(PAGES)) {
   writeFileSync(f, page(html, { path, ...PAGES[path] }, path))
   written.push(path)
 }
+// cost guides (/cost/...): generated from src/data/cost/<ST>.json (scripts/state-stats.mjs via the cost-stats workflow)
+const costDir = join(root, 'src', 'data', 'cost')
+const costPaths = []
+if (existsSync(costDir)) {
+  const byState = {}
+  for (const f of readdirSync(costDir)) if (/^[A-Z]{2}\.json$/.test(f)) byState[f.slice(0, 2)] = JSON.parse(readFileSync(join(costDir, f), 'utf8'))
+  const rd = (f) => (existsSync(join(costDir, f)) ? JSON.parse(readFileSync(join(costDir, f), 'utf8')) : null)
+  const pages = buildCost(byState, rd('medicare.json'), rd('release.json')?.release)
+  for (const [path, pg] of Object.entries(pages)) {
+    setPageData(path, pg)
+    const html = await render(path)
+    if (!html || html.length < 200) throw new Error(`prerender of ${path} came back empty`)
+    const f = fileFor(path)
+    mkdirSync(dirname(f), { recursive: true })
+    writeFileSync(f, page(html, pg, path, pg))
+    const jf = join(dist, `cost-data${path === '/cost' ? '/index' : path.slice(5)}.json`)
+    mkdirSync(dirname(jf), { recursive: true })
+    writeFileSync(jf, JSON.stringify(pg))
+    costPaths.push(path)
+  }
+}
+
 // 404 page (served with status 404 by the Worker and the Space)
-writeFileSync(join(dist, '404.html'), page(await render('/this-page-does-not-exist'), null, null))
+// marked so the browser renders it fresh: under /cost the client router shows its own "no data" page, not this markup
+writeFileSync(join(dist, '404.html'), page(await render('/this-page-does-not-exist'), null, null).replace('<div id="root">', '<div id="root" data-nf="1">'))
 
 // sitemap: indexable pages only
 const today = new Date().toISOString().slice(0, 10)
 const urls = written.filter((p) => !PAGES[p].noindex).map((p) =>
   `  <url><loc>${SITE}${p === '/' ? '/' : p}</loc><lastmod>${today}</lastmod></url>`)
+  .concat(costPaths.map((p) => `  <url><loc>${SITE}${p}</loc><lastmod>${today}</lastmod></url>`))
 writeFileSync(join(dist, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`)
 
@@ -87,6 +112,9 @@ Coverage: Cigna, Aetna, Anthem, Blue Cross Blue Shield companies and UnitedHealt
 ## Pages
 ${['/', '/care', '/explore', '/ai', '/data', '/coverage', '/methodology', '/for/providers', '/for/employers', '/for/researchers', '/for/developers', '/care/your-rights', '/care/how-prices-work', '/privacy', '/about'].filter((p) => PAGES[p]).map(line).join('\n')}
 
+## Cost guides
+${costPaths.length ? `- [What medical care costs, by state](${SITE}/cost): typical insurer-negotiated prices for common services in each state with enough data (${costPaths.length - 1} pages), with insurer, city and Medicare comparisons.` : ''}
+
 ## Data and code
 - Datasets (Parquet, CC BY 4.0): ${HF}
 - Source code (Apache-2.0): ${GITHUB}
@@ -95,4 +123,4 @@ ${['/', '/care', '/explore', '/ai', '/data', '/coverage', '/methodology', '/for/
 writeFileSync(join(dist, 'llms.txt'), llms)
 
 if (!existsSync(join(dist, 'robots.txt'))) throw new Error('public/robots.txt missing from the build')
-console.log(`prerendered ${written.length} pages + 404.html, sitemap (${urls.length} urls), llms.txt`)
+console.log(`prerendered ${written.length} pages + ${costPaths.length} cost pages + 404.html, sitemap (${urls.length} urls), llms.txt`)

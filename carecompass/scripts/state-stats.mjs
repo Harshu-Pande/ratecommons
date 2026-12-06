@@ -12,14 +12,14 @@ const PAYERS = ['aetna', 'anthem', 'bcbs', 'cigna', 'uhc']
 const [states, outDir = 'out'] = [process.argv[2]?.split(',').filter(Boolean) || [], process.argv[3]]
 mkdirSync(outDir, { recursive: true })
 
-async function get(path, tries = 4) {
+async function get(path, tries = 8) {
   for (let i = 0; i < tries; i++) {
     try {
       const r = await fetch(`${BASE}/${path}`)
       if (r.status === 404) return null
       if (r.ok) return await r.json()
     } catch { /* retry */ }
-    await new Promise((s) => setTimeout(s, 1000 * 2 ** i))
+    await new Promise((s) => setTimeout(s, Math.min(60000, 1000 * 2 ** i)))
   }
   throw new Error(`fetch failed: ${path}`)
 }
@@ -86,7 +86,7 @@ for (const st of states) {
   const z3s = Object.entries(idx).filter(([, v]) => v[3].includes(st)).map(([z]) => z)
   const procs = {}
   for (const proc of PROCS) {
-    const files = await pool(z3s, 24, (z) => get(`offers/${proc.id}/${z}-${st}.json`))
+    const files = await pool(z3s, 16, (z) => get(`offers/${proc.id}/${z}-${st}.json`))
     const places = []
     for (const f of files) if (f) for (const p of f.places) { p.g = f.g || {}; places.push(p) }
     if (!places.length) continue
