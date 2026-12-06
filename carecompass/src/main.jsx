@@ -13,5 +13,6 @@ const app = (
 )
 const root = document.getElementById('root')
 // pages are prerendered at build time (scripts/prerender.mjs): take over that markup instead of redrawing it
-if (root.firstElementChild) hydrateRoot(root, app)
+// a filled-in view (?zip=..., ?tool=...) differs from the prerendered blank page, so it renders fresh
+if (root.firstElementChild && !window.location.search) hydrateRoot(root, app)
 else createRoot(root).render(app)

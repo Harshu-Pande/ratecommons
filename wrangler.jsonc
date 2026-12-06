@@ -15,5 +15,7 @@
     "html_handling": "drop-trailing-slash",
     "not_found_handling": "none"
   },
+  "workers_dev": true,
+  "preview_urls": false,
   "observability": { "enabled": true }
 }
