@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use RateCommons data or code, please cite it as below and state the monthly release you used."
+title: "RateCommons: free, open data on what US health insurers and hospitals actually pay"
+type: dataset
+authors:
+  - name: "RateCommons"
+    website: "https://www.ratecommons.org"
+url: "https://www.ratecommons.org"
+repository-code: "https://github.com/Harshu-Pande/ratecommons"
+repository: "https://huggingface.co/ratecommons"
+license: CC-BY-4.0
+keywords:
+  - price transparency
+  - Transparency in Coverage
+  - negotiated rates
+  - health insurance
+  - hospital prices
+  - healthcare economics
+  - open data

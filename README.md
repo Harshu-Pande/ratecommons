@@ -1,5 +1,9 @@
 # RateCommons
 
+**Website: [www.ratecommons.org](https://www.ratecommons.org)** · [Check a price](https://www.ratecommons.org/care) ·
+[Explore the data](https://www.ratecommons.org/explore) · [Connect your AI](https://www.ratecommons.org/ai) ·
+[Download](https://www.ratecommons.org/data)
+
 A free, public, deduplicated dataset of the negotiated rates that health insurers publish under
 the federal Transparency in Coverage (TiC) rule. It comes with free tools to query it: a web app,
 an MCP connector for AI assistants, and CareCompass, a price-shopping app for patients.
@@ -25,18 +29,19 @@ Some payer files cannot be downloaded at all; they are listed in [ops/unavailabl
 
 ## Using the data
 
-**Web app and API:** https://ratecommons-cloud.vercel.app. It looks up rates by billing code,
+**Web app and API:** https://www.ratecommons.org/explore (API: `POST https://www.ratecommons.org/api/tool/<name>`,
+schemas at `/api/tools`). It looks up rates by billing code,
 state, provider, network or plan, gives market distributions and provider rankings, and shows
 the Medicare rate alongside.
 
-**MCP connector** (Claude, ChatGPT and other MCP clients): `https://ratecommons-cloud.vercel.app/mcp`.
+**MCP connector** (Claude, ChatGPT and other MCP clients): `https://www.ratecommons.org/mcp` (no key). Setup: https://www.ratecommons.org/ai
 Its tools are `lookup_rates`, `market_distribution`, `provider_rates`, `rank_providers`,
 `compare_providers`, `benchmark_provider`, `network_breadth`, `provider_networks`, `find_plans`,
 `list_products`, `search_providers`, `code_info`, `medicare_rate`, `data_status` and `run_sql`.
 Answers carry coverage notes that say when a code is served only for a payer's main networks.
 
-**CareCompass:** https://carecompass-wheat.vercel.app, for patients. It covers 62 common
-procedures, with prices by ZIP code and plan.
+**Patient price checker:** https://www.ratecommons.org/care. Common scans, visits and tests, with prices by ZIP code
+and plan; nothing you enter leaves your device.
 
 **The raw tables:** each payer dataset on Hugging Face is Parquet, readable with DuckDB, pandas
 or Polars straight from `hf://datasets/ratecommons/<payer>`. Its dataset card describes the tables.
@@ -144,5 +149,12 @@ changes only its own lane, claims tasks in `docs/WORKLOG.md`, and records every 
 
 ## License
 
-Code: Apache-2.0. Data: rates and code numbers are published as the TiC rule intends, for public
-use. Licensed descriptor text is withheld (see `src/ticdata/licensing.py` and each dataset card).
+Code: Apache-2.0. Data: the RateCommons tables (parsed, deduplicated and enriched rates) are shared under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): use them for anything, credit "RateCommons
+(www.ratecommons.org)". The underlying rates and code numbers are published by insurers and hospitals under federal
+rules. Licensed descriptor text (such as AMA CPT descriptors) is withheld (see `src/ticdata/licensing.py`).
+
+## Cite
+
+RateCommons. *Free, open data on what US health insurers and hospitals actually pay.* https://www.ratecommons.org
+(state the monthly release you used). See [CITATION.cff](CITATION.cff).
