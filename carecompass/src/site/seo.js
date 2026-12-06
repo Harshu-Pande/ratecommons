@@ -7,6 +7,7 @@ export const LICENSE = 'https://creativecommons.org/licenses/by/4.0/'
 export const GITHUB = 'https://github.com/Harshu-Pande/ratecommons'
 export const HF = 'https://huggingface.co/ratecommons'
 export const MCP = `${SITE}/mcp`
+import { TOOLS } from './tools.js'
 
 const ORG = {
   '@type': 'Organization',
@@ -148,6 +149,20 @@ export const PAGES = {
     title: 'About RateCommons',
     description: 'RateCommons is a free, independent project started in St. Louis that turns the price files insurers must publish into tools anyone can use.',
   },
+}
+
+// one page per data tool (src/site/Tools.jsx), and the list
+PAGES['/tools'] = {
+  title: 'Free tools for health insurance price data',
+  description: `${TOOLS.length} free tools for insurer and hospital price transparency data: look up negotiated rates, compare providers, benchmark against Medicare, check hospital price files and query with SQL. In the browser, by API or from an AI assistant.`,
+  ld: [app('RateCommons tools', `${SITE}/tools`, 'Free tools for US health insurer and hospital price transparency data.')],
+}
+for (const t of TOOLS) {
+  PAGES[`/tools/${t.name.replace(/_/g, '-')}`] = {
+    title: `${t.title}: free health price tool`,
+    description: `${t.blurb} Free, no account: run it in your browser, call it from an AI assistant over MCP (${t.name}), or by API.`,
+    ld: [app(t.title, `${SITE}/tools/${t.name.replace(/_/g, '-')}`, t.blurb)],
+  }
 }
 
 export const NOT_FOUND = {

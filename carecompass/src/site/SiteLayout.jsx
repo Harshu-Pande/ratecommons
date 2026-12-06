@@ -108,7 +108,9 @@ export function SiteFooter() {
           <nav aria-label="Use" className={col}>
             <p className="mb-1 font-bold text-white">Use</p>
             <Link className={a} to="/care">Check a price</Link>
+            <Link className={a} to="/cost">Cost guides by state</Link>
             <Link className={a} to="/explore">Explore the data</Link>
+            <Link className={a} to="/tools">Free tools</Link>
             <Link className={a} to="/ai">Use with your AI</Link>
             <Link className={a} to="/data">Download the data</Link>
           </nav>

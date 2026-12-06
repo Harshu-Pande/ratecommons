@@ -99,7 +99,7 @@ export default function AI() {
           <p className="lead mt-4">The same tools power the <Link to="/explore" className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2">Explorer</Link>, so anything your assistant finds, you can open and check yourself.</p>
           <ul className="mt-6 grid gap-x-6 gap-y-2 sm:grid-cols-2">
             {TOOLS.map((t) => (
-              <li key={t.name}><Link to={`/explore?tool=${t.name}`} className="flex items-center gap-2 text-[15px] text-ink-soft hover:text-brand-700"><Wrench className="h-3.5 w-3.5 text-ink-mute" aria-hidden="true" />{t.title}</Link></li>
+              <li key={t.name}><Link to={`/tools/${t.name.replace(/_/g, '-')}`} className="flex items-center gap-2 text-[15px] text-ink-soft hover:text-brand-700"><Wrench className="h-3.5 w-3.5 text-ink-mute" aria-hidden="true" />{t.title}</Link></li>
             ))}
           </ul>
         </div>
