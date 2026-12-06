@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { PageHero } from './ui'
-import { PROC, PAYER_NAME, STATES, money, getPageData, setPageData, dataUrl, stateSlug } from './cost'
+import { PROC, PAYER_NAME, STATES, GATE, aShort, money, getPageData, setPageData, dataUrl, stateSlug } from './cost'
 
 const kindLabel = { hospital: 'Hospital', imaging: 'Imaging center', urgent: 'Urgent care', lab: 'Lab', clinic: 'Clinic' }
 const tc = (s) => String(s || '').toLowerCase().replace(/(^|[\s\-/(&.,])([a-z])/g, (m, a, b) => a + b.toUpperCase())
@@ -79,7 +79,7 @@ function StatePage({ d }) {
     <>
       <Crumbs items={[['Cost guides', '/cost'], [p.short, `/cost/${p.id}`], [name, '']]} />
       <PageHero kicker="Cost guide"
-        title={`How much does a ${p.short.toLowerCase()} cost in ${name}?`}
+        title={`How much does ${aShort(p)} cost in ${name}?`}
         lead={`Typically ${money(s.all.med)} with insurance, from insurers' published prices at ${s.places.toLocaleString('en-US')} places in ${name}. Most fall between ${money(s.all.p25)} and ${money(s.all.p75)}.`}>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link to={`/care/results?proc=${p.id}&payer=${d.payers[0].payer}`} className="btn-primary">Prices near my ZIP code <ArrowRight className="h-4 w-4" /></Link>
@@ -89,13 +89,13 @@ function StatePage({ d }) {
       <div className="wrap py-12">
         <article className="prose-site max-w-3xl">
           <h2>By insurer</h2>
-          <p>The price each insurer has agreed to pay for code {code} ({p.name.toLowerCase()}) in {name}. "Typical" is the middle price across places; the range covers the middle 80%.</p>
+          <p>The price each insurer has agreed to pay for code {code} ({p.name}) in {name}. "Typical" is the middle price across places; the range covers the middle 80%.</p>
           <Table head={['Insurer', 'Places', 'Typical', 'Range (10th–90th)']}
             rows={d.payers.map((x) => [PAYER_NAME[x.payer], x.n.toLocaleString('en-US'), money(x.med), `${money(x.p10)} – ${money(x.p90)}`])} />
           {d.mcr && (
             <>
               <h2>Compared with Medicare</h2>
-              <p>Original Medicare pays {money(d.mcr)} for code {code} in {name} ({d.mcrYear} physician fee schedule, office setting). The typical commercial price here is about <b>{Math.round((s.all.med / d.mcr) * 100)}% of Medicare</b>.</p>
+              <p>Original Medicare pays {money(d.mcr)} for code {code} in {name} ({d.mcrYear} physician fee schedule, office setting). The typical commercial price here is about <b>{Math.round((s.all.med / d.mcr) * 100)}% of Medicare</b>.{p.kind === 'imaging' ? ' Hospital prices include a separate facility fee, so they run above this office rate.' : ''}</p>
             </>
           )}
           {s.cities?.length > 1 && (
@@ -140,7 +140,7 @@ function ProcPage({ d }) {
     <>
       <Crumbs items={[['Cost guides', '/cost'], [p.short, '']]} />
       <PageHero kicker="Cost guide" title={`${p.short}: what it costs in each state`}
-        lead={`Insurers' published prices for code ${p.codes[0]} (${p.name.toLowerCase()}) in ${d.states.length} states. Across states, the typical price is ${money(d.nat)}.`}>
+        lead={`Insurers' published prices for code ${p.codes[0]} (${p.name}) in ${d.states.length} states. Across states, the typical price is ${money(d.nat)}.`}>
         <div className="mt-8"><Link to={`/care/results?proc=${p.id}`} className="btn-primary">Prices near my ZIP code <ArrowRight className="h-4 w-4" /></Link></div>
       </PageHero>
       <div className="wrap py-12">
@@ -148,7 +148,7 @@ function ProcPage({ d }) {
           {p.about && <p>{p.about}{p.time ? ` It usually takes ${p.time}.` : ''}</p>}
           <Table head={['State', 'Places', 'Typical price', 'Medicare']}
             rows={d.states.map((x) => [<Link key={x.st} to={`/cost/${p.id}/${x.slug}`}>{x.name}</Link>, x.places.toLocaleString('en-US'), money(x.med), money(x.mcr)])} />
-          <p className="text-sm text-ink-soft">States are listed when at least 20 places, 10 provider groups and 2 insurers publish usable prices. Medicare is the state's physician fee schedule amount (office setting).</p>
+          <p className="text-sm text-ink-soft">{`States are listed when at least ${GATE.places} places, ${GATE.tins} provider groups and ${GATE.payers} insurers publish usable prices.`} Medicare is the state's physician fee schedule amount (office setting).</p>
           <Source release={d.release} />
         </article>
       </div>

@@ -20,13 +20,21 @@ export const STATES = {
 }
 export const stateSlug = (st) => STATES[st].toLowerCase().replace(/[^a-z]+/g, '-')
 
-// The data gate: a page only exists where the numbers stand on enough independent evidence
-export const GATE = { places: 20, tins: 10, payers: 2, payerMin: 3, placeholder: 0.5 }
+// The data gate: a page only exists where the numbers stand on enough independent evidence. Launch gate (2026-12-06):
+// strict, about 1,200 pages, so a new domain is not judged on thin pages. Once Search Console shows most of them
+// indexed (>85%), relax toward the floor from the audit: { places: 20, tins: 10, payers: 2, payerMin: 3, placeholder: 0.5 }.
+export const GATE = { places: 100, tins: 50, payers: 3, payerMin: 5, placeholder: 0.3 }
 export function passes(s) {
   if (!s || s.incomplete) return false
   const payers = Object.values(s.payers || {}).filter((p) => p.n >= GATE.payerMin).length
   return s.places >= GATE.places && s.tins >= GATE.tins && payers >= GATE.payers && s.placeholder < GATE.placeholder
 }
+
+// "Brain MRI" -> "brain MRI", "CMP blood test" stays; "a"/"an" by the first letter (every short name here follows it)
+export const lc = (s) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s)
+export const art = (s) => (/^[aeiou]/i.test(s) ? 'an' : 'a')
+export const aShort = (p) => `${art(p.short)} ${lc(p.short)}`
+const IMAGING_NOTE = ' Hospital prices include a separate facility fee, so they run above this office rate.'
 
 export const money = (x) => (x == null ? '—' : x >= 20 ? `$${Math.round(x).toLocaleString('en-US')}` : `$${x.toFixed(2)}`)
 const median = (xs) => {
@@ -78,15 +86,15 @@ export function buildCost(byState, medicare, release) {
       const path = `/cost/${pid}/${slug}`
       const title = stateTitle(p, st)
       const code = p.codes[0]
-      const description = `What insurers pay for a ${p.short.toLowerCase()} (code ${code}) at ${s.places.toLocaleString('en-US')} places in ${STATES[st]}: typically ${money(s.all.med)}, most between ${money(s.all.p25)} and ${money(s.all.p75)}. Compare ${payers.map(([k]) => PAYER_NAME[k]).join(', ')}${mcr ? ' and Medicare' : ''}.`
+      const description = `What insurers pay for ${aShort(p)} (code ${code}) at ${s.places.toLocaleString('en-US')} places in ${STATES[st]}: typically ${money(s.all.med)}, most between ${money(s.all.p25)} and ${money(s.all.p75)}. Compare ${payers.map(([k]) => PAYER_NAME[k]).join(', ')}${mcr ? ' and Medicare' : ''}.`
       const qa = [
-        [`How much does a ${p.short.toLowerCase()} cost in ${STATES[st]} with insurance?`,
-          `Across ${s.places.toLocaleString('en-US')} places in ${STATES[st]} with published prices, insurers' negotiated price for a ${p.short.toLowerCase()} (code ${code}) is typically ${money(s.all.med)}; half fall between ${money(s.all.p25)} and ${money(s.all.p75)}. That is the total the plan and patient pay together; your share depends on your deductible, coinsurance or copay.`],
-        [`Which insurer pays the least for a ${p.short.toLowerCase()} in ${STATES[st]}?`,
+        [`How much does ${aShort(p)} cost in ${STATES[st]} with insurance?`,
+          `Across ${s.places.toLocaleString('en-US')} places in ${STATES[st]} with published prices, insurers' negotiated price for ${aShort(p)} (code ${code}) is typically ${money(s.all.med)}; half fall between ${money(s.all.p25)} and ${money(s.all.p75)}. That is the total the plan and patient pay together; your share depends on your deductible, coinsurance or copay.`],
+        [`Which insurer pays the least for ${aShort(p)} in ${STATES[st]}?`,
           `In the published data, ${PAYER_NAME[payers[0][0]]} has the lowest typical price (${money(payers[0][1].med)}) and ${PAYER_NAME[payers[payers.length - 1][0]]} the highest (${money(payers[payers.length - 1][1].med)}). Prices vary more between places than between insurers, so compare the place too.`],
       ]
       if (mcr) qa.push([`How does that compare with Medicare in ${STATES[st]}?`,
-        `Original Medicare's ${medicare.year} rate for code ${code} in ${STATES[st]} is ${money(mcr)} (physician fee schedule, office setting), so the typical commercial price is about ${Math.round((s.all.med / mcr) * 100)}% of Medicare.`])
+        `Original Medicare's ${medicare.year} rate for code ${code} in ${STATES[st]} is ${money(mcr)} (physician fee schedule, office setting), so the typical commercial price is about ${Math.round((s.all.med / mcr) * 100)}% of Medicare.${p.kind === 'imaging' ? IMAGING_NOTE : ''}`])
       qa.push(['Where do these prices come from?',
         `From the machine-readable files that insurers must publish under the federal Transparency in Coverage rule${release ? ` (data as of ${release})` : ''}, matched to real places by ${BRAND}. They are contract prices, not bills; a missing price means no published price, not out of network.`])
       pages[path] = {
@@ -100,7 +108,7 @@ export function buildCost(byState, medicare, release) {
     const path = `/cost/${pid}`
     pages[path] = {
       path, title: `${p.short} cost by state`, full: `${p.short} cost by state (2026 insurer prices) | ${BRAND}`,
-      description: `What insurers pay for a ${p.short.toLowerCase()} (code ${p.codes[0]}) in ${states.length} states, from their published price files: typical ${money(nat)} across states. Pick a state to compare insurers, cities and Medicare.`,
+      description: `What insurers pay for ${aShort(p)} (code ${p.codes[0]}) in ${states.length} states, from their published price files: typical ${money(nat)} across states. Pick a state to compare insurers, cities and Medicare.`,
       ld: [crumbs([['Cost guides', '/cost'], [p.short, path]])],
       data: { kind: 'proc', proc: pid, states: states.map((x) => ({ ...x, mcr: mcrFor(p, x.st) })), nat, release },
     }
