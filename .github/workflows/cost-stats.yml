@@ -1,0 +1,44 @@
+name: cost-stats
+# Per-state price statistics for the website's /cost pages (carecompass/scripts/state-stats.mjs), computed with the
+# site's own pricing code over the cleaned patient offers (shop/v2). App lane. Run after a `sites clean`:
+#   gh workflow run cost-stats.yml
+# then download the "cost-stats" artifact into carecompass/src/data/cost/ and commit (the site build reads it there).
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  stats:
+    if: github.repository == 'Harshu-Pande/ratecommons'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        states: [CA, TX, FL, NY, PA, IL, OH, GA, NC, MI, "NJ,CT", "VA,MD", "WA,OR", "MA,RI,NH,VT,ME", "AZ,NM,NV,UT",
+                 "TN,KY,WV", "IN,WI", "MO,KS,NE,IA", "MN,ND,SD,MT,WY,ID", "CO,OK,AR", "LA,MS,AL", "SC,DE,DC", "AK,HI,PR"]
+    defaults:
+      run: { working-directory: carecompass }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npx vite build --ssr src/lib/stats-entry.js --outDir dist-stats
+      - run: node scripts/state-stats.mjs "${{ matrix.states }}" out
+      - uses: actions/upload-artifact@v4
+        with: { name: "cost-${{ strategy.job-index }}", path: carecompass/out/*.json, retention-days: 30 }
+
+  merge:
+    needs: stats
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "cost-*", merge-multiple: true, path: cost }
+      - run: ls cost | wc -l
+      - uses: actions/upload-artifact@v4
+        with: { name: cost-stats, path: cost/*.json, retention-days: 90 }

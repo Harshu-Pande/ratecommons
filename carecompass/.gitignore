@@ -2,3 +2,4 @@ node_modules/
 dist/
 public/ocr/
 dist-ssr
+dist-stats
