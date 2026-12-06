@@ -3,6 +3,29 @@
 The design doc is the blueprint; this file records where reality changed it.
 Newest first. One entry per lesson: what we saw, what we changed.
 
+## 2026-12-06 (night): cost guides, tool pages, Bing, IndexNow, MCP Registry
+- /cost pages: one static page per (service, state) plus a page per service and an index, prerendered from
+  carecompass/src/data/cost/<ST>.json. Those files come from the cost-stats workflow (scripts/state-stats.mjs), which runs
+  the site's own priceAt() over the cleaned shop/v2 offers, so a /cost page and /care always agree. Refresh after a
+  `sites clean`: dispatch cost-stats, download its "cost-stats" artifact into src/data/cost/, commit, then
+  `node scripts/indexnow.mjs`. 1,291 pages on 2026-12-06.
+- Launch gate (src/site/cost.js GATE): >=100 places, >=50 tax IDs, >=3 insurers with >=5 places each, <30% placeholder
+  prices. Deliberately stricter than the audit's floor (20/10/2/50%), which would give ~2,350 pages; a new domain should
+  not be judged on thin pages. Relax step by step once Search Console shows >85% of /cost indexed.
+- Hugging Face rate-limits busy runners: a stats job that fetches thousands of files must back off up to a minute and,
+  if a file still fails, mark that service `incomplete` (kept off the site) instead of failing the state.
+- Each page's data is embedded as <script id="page-data"> outside #root for hydration; in-site navigation fetches
+  /cost-data/*.json. 404.html is marked data-nf so it renders fresh instead of hydrating against another route.
+- Names of single clinicians (credential suffixes) are never listed in "lowest prices"; that list appears only for
+  imaging and labs.
+- /tools/<tool> pages (src/site/tools.js is now the one tool list for Explorer, AI page and seo.js).
+- Bing Webmaster Tools: imported from Search Console (Harshu's Google sign-in), sitemap submitted. IndexNow key file
+  public/<32 hex>.txt; first ping returned 403 SiteVerificationNotCompleted, a retry hours later returned 200.
+- MCP Registry: published org.ratecommons/ratecommons 1.0.0 (server.json at the repo root) by DNS auth: TXT record
+  `v=MCPv1; k=ed25519; p=...` on ratecommons.org, then POST /v0/auth/dns and /v0/publish from a short Python script (the
+  mcp-publisher binary was not run here). The private key was deleted afterwards; to publish a new version, make a new
+  key, replace that TXT record, and repeat.
+
 ## 2026-12-06: www cutover to the Cloudflare Worker is done; how to roll back
 - www.ratecommons.org is a custom domain of the Worker "ratecommons" (Cloudflare account dashboard, Workers & Pages).
   The old DNS-only `CNAME www → harshu-pande-ratecommons-api.hf.space` was deleted to attach it.

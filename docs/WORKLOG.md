@@ -142,6 +142,8 @@ Newest first in each section. One line per item: `YYYY-MM-DD HH:MM CT [session] 
   `max-parallel` toward 40 concurrent jobs.
 
 ## Done
+- 2026-12-06 03:50 CT [app] SEO next stage: /cost guides (1,291 pages, cost-stats workflow), /tools pages, Bing Webmaster
+  + IndexNow (1,327 URLs accepted), MCP Registry listing org.ratecommons/ratecommons. See DECISIONS 2026-12-06 (night).
 - 2026-12-06 [app] (1) sites clean re-run for every state + META (run 47612514899): shop/v2/meta/version.json is now
   202612060534, so /care shows the full UHC and Blue Shield CA rates. (2) www.ratecommons.org moved off the Space to a
   Cloudflare Worker (wrangler.jsonc, carecompass/worker/index.js) with prerendered pages, robots.txt, sitemap.xml, llms.txt,
