@@ -3,6 +3,19 @@
 The design doc is the blueprint; this file records where reality changed it.
 Newest first. One entry per lesson: what we saw, what we changed.
 
+## 2026-12-08: why ChatGPT says "URL is not accessible via this tool"
+- ChatGPT's browser refused every ratecommons.org URL (even robots.txt) while GitHub worked. Cloudflare AI Crawl Control
+  (dashboard > AI Crawl Control > Security/Metrics) showed all real OpenAI requests (ChatGPT-User, OAI-SearchBot, GPTBot)
+  allowed and answered 200/301. The 7 "unsuccessful ChatGPT-User" requests were a scanner using that name to probe for
+  /.env, /.git/HEAD, backup.sql.gz (all 404). So nothing on our side blocks OpenAI; ChatGPT only opens URLs already in
+  its own search index, and OAI-SearchBot had visited 4 times. Fix = time + indexing signals, not server changes.
+- Bing had the homepage indexed but had read the sitemap on 12/6 (17 URLs). 97 key URLs submitted by hand (daily quota
+  100) and IndexNow re-pinged with all 1,327.
+- Added og:image (/og.png, 1200x630), twitter summary_large_image, /favicon.ico, apple-touch-icon; meta descriptions are
+  clipped to 160 characters (seo.js clip(); Bing flagged the homepage's 167).
+- Glama already lists the server (copied from the MCP Registry). Smithery no longer takes self-submissions. Claude's
+  connector directory needs Harshu signed in to claude.ai in the browser; ChatGPT's needs OpenAI identity verification.
+
 ## 2026-12-06 (night): cost guides, tool pages, Bing, IndexNow, MCP Registry
 - /cost pages: one static page per (service, state) plus a page per service and an index, prerendered from
   carecompass/src/data/cost/<ST>.json. Those files come from the cost-stats workflow (scripts/state-stats.mjs), which runs
