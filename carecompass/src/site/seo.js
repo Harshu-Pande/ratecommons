@@ -65,7 +65,7 @@ export const PAGES = {
   '/': {
     title: 'Free health insurance negotiated rates and prices',
     full: 'RateCommons: free health insurance negotiated rates and prices',
-    description: 'What US health insurers actually pay doctors and hospitals, free for everyone. Check a price for your care, compare negotiated rates, download the data or ask your AI.',
+    description: 'What US health insurers actually pay doctors and hospitals, free for everyone. Check a price, compare negotiated rates, download the data or ask your AI.',
     ld: [ORG, {
       '@type': 'WebSite', '@id': `${SITE}/#site`, name: BRAND, url: SITE, description: TAGLINE,
       publisher: { '@id': `${SITE}/#org` }, inLanguage: 'en-US',
@@ -73,7 +73,7 @@ export const PAGES = {
   },
   '/care': {
     title: 'Check a price for your care',
-    description: 'Compare what your insurance plan pays for an MRI, CT scan, office visit or test at places near you. Free, private by design: nothing you enter leaves your device.',
+    description: 'Compare what your insurance plan pays for an MRI, CT scan, office visit or test near you. Free and private: nothing you enter leaves your device.',
     ld: [app('RateCommons price checker', `${SITE}/care`, 'Compare negotiated prices for common care by ZIP code and insurance plan.')],
   },
   '/care/results': {
@@ -124,7 +124,7 @@ export const PAGES = {
   },
   '/data': {
     title: 'Free Transparency in Coverage data download (Parquet)',
-    description: 'Download every in-network rate we have parsed from Cigna, Aetna, Anthem, Blue Cross Blue Shield and UnitedHealthcare files, plus hospital price files, as free Parquet.',
+    description: 'Download every in-network rate from Cigna, Aetna, Anthem, Blue Cross Blue Shield and UnitedHealthcare, plus hospital price files, as free Parquet.',
     ld: [
       { '@type': 'DataCatalog', name: 'RateCommons open health price data', url: `${SITE}/data`, publisher: { '@id': `${SITE}/#org` }, license: LICENSE },
       ...PAYERS.map(([slug, name]) => dataset(slug, `RateCommons: ${name} in-network negotiated rates`,
@@ -135,11 +135,11 @@ export const PAGES = {
   },
   '/coverage': {
     title: 'Data coverage: insurers, networks and freshness',
-    description: 'Which insurers, networks, codes and hospitals RateCommons covers today, when each was last refreshed, and what is still missing. Read live from the data service.',
+    description: 'Which insurers, networks, codes and hospitals RateCommons covers today, when each was last refreshed, and what is still missing.',
   },
   '/methodology': {
     title: 'Methodology: how insurer price files become prices',
-    description: 'How RateCommons downloads, parses and deduplicates insurer and hospital price files, what a negotiated rate means, how we compare with Medicare, and the known limits.',
+    description: 'How RateCommons parses insurer and hospital price files, what a negotiated rate means, how we compare with Medicare, and the known limits.',
   },
   '/privacy': {
     title: 'Privacy: nothing you enter is collected',
@@ -151,16 +151,24 @@ export const PAGES = {
   },
 }
 
+// meta descriptions stay within the ~160 characters search engines show: cut at a sentence end, else at a word
+export function clip(d, n = 160) {
+  if (d.length <= n) return d
+  const cut = d.slice(0, n - 1)
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; '))
+  return end > 80 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`
+}
+
 // one page per data tool (src/site/Tools.jsx), and the list
 PAGES['/tools'] = {
   title: 'Free tools for health insurance price data',
-  description: `${TOOLS.length} free tools for insurer and hospital price transparency data: look up negotiated rates, compare providers, benchmark against Medicare, check hospital price files and query with SQL. In the browser, by API or from an AI assistant.`,
+  description: `${TOOLS.length} free tools for insurer and hospital price data: negotiated rates, provider comparisons, Medicare benchmarks, hospital files and SQL.`,
   ld: [app('RateCommons tools', `${SITE}/tools`, 'Free tools for US health insurer and hospital price transparency data.')],
 }
 for (const t of TOOLS) {
   PAGES[`/tools/${t.name.replace(/_/g, '-')}`] = {
     title: `${t.title}: free health price tool`,
-    description: `${t.blurb} Free, no account: run it in your browser, call it from an AI assistant over MCP (${t.name}), or by API.`,
+    description: clip(`${t.blurb} Free, no account: in the browser, by API or from an AI assistant.`),
     ld: [app(t.title, `${SITE}/tools/${t.name.replace(/_/g, '-')}`, t.blurb)],
   }
 }

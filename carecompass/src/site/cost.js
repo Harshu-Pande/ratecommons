@@ -3,7 +3,7 @@
 // scripts/prerender.mjs, which writes one static page per (service, state) that passes the data gate, plus a page per
 // service and an index. The browser gets each page's data from the page itself (#page-data) or /cost-data/*.json.
 import procedures from '../data/procedures.json'
-import { SITE, BRAND } from './seo'
+import { SITE, BRAND, clip } from './seo'
 
 export const PAYER_NAME = { aetna: 'Aetna', anthem: 'Anthem', bcbs: 'Blue Cross Blue Shield', cigna: 'Cigna', uhc: 'UnitedHealthcare' }
 export const PROC = Object.fromEntries(procedures.map((p) => [p.id, p]))
@@ -88,7 +88,8 @@ export function buildCost(byState, medicare, release) {
       const path = `/cost/${pid}/${slug}`
       const title = stateTitle(p, st)
       const code = p.codes[0]
-      const description = `What insurers pay for ${aShort(p)} (code ${code}) at ${s.places.toLocaleString('en-US')} places in ${STATES[st]}: typically ${money(s.all.med)}, most between ${money(s.all.p25)} and ${money(s.all.p75)}. Compare ${payers.map(([k]) => PAYER_NAME[k]).join(', ')}${mcr ? ' and Medicare' : ''}.`
+      const ins = payers.map(([k]) => PAYER_NAME[k].replace('Blue Cross Blue Shield', 'Blue Cross').replace('UnitedHealthcare', 'UHC'))
+      const description = `${p.short} in ${STATES[st]}: typically ${money(s.all.med)} with insurance, most ${money(s.all.p25)}–${money(s.all.p75)}, at ${s.places.toLocaleString('en-US')} places. Compare ${ins.join(', ')}${mcr ? ' and Medicare' : ''}.`
       const qa = [
         [`How much does ${aShort(p)} cost in ${STATES[st]} with insurance?`,
           `Across ${s.places.toLocaleString('en-US')} places in ${STATES[st]} with published prices, insurers' negotiated price for ${aShort(p)} (code ${code}) is typically ${money(s.all.med)}; half fall between ${money(s.all.p25)} and ${money(s.all.p75)}. That is the total the plan and patient pay together; your share depends on your deductible, coinsurance or copay.`],
@@ -100,7 +101,7 @@ export function buildCost(byState, medicare, release) {
       qa.push(['Where do these prices come from?',
         `From the machine-readable files that insurers must publish under the federal Transparency in Coverage rule${release ? ` (data as of ${release})` : ''}, matched to real places by ${BRAND}. They are contract prices, not bills; a missing price means no published price, not out of network.`])
       pages[path] = {
-        path, title, full: `${title} (2026 insurer prices) | ${BRAND}`, description,
+        path, title, full: `${title} (2026 insurer prices) | ${BRAND}`, description: clip(description),
         ld: [crumbs([['Cost guides', '/cost'], [p.short, `/cost/${pid}`], [STATES[st], path]]), faq(qa)],
         data: { kind: 'state', proc: pid, st, stats: { ...s, low }, mcr, mcrYear: medicare?.year, payers: payers.map(([k, x]) => ({ payer: k, ...x })),
           others, near, qa, release },
@@ -110,7 +111,7 @@ export function buildCost(byState, medicare, release) {
     const path = `/cost/${pid}`
     pages[path] = {
       path, title: `${p.short} cost by state`, full: `${p.short} cost by state (2026 insurer prices) | ${BRAND}`,
-      description: `What insurers pay for ${aShort(p)} (code ${p.codes[0]}) in ${states.length} states, from their published price files: typical ${money(nat)} across states. Pick a state to compare insurers, cities and Medicare.`,
+      description: clip(`What insurers pay for ${aShort(p)} (code ${p.codes[0]}) in ${states.length} states: typically ${money(nat)}. Compare insurers, cities and Medicare by state.`),
       ld: [crumbs([['Cost guides', '/cost'], [p.short, path]])],
       data: { kind: 'proc', proc: pid, states: states.map((x) => ({ ...x, mcr: mcrFor(p, x.st) })), nat, release },
     }
@@ -122,7 +123,7 @@ export function buildCost(byState, medicare, release) {
   })
   pages['/cost'] = {
     path: '/cost', title: 'What medical care costs, by state', full: `What medical care costs, by state: insurer prices for ${index.length} services | ${BRAND}`,
-    description: `Typical negotiated prices for ${index.length} common services (scans, visits, therapy, labs and more) in every state with enough data, from the price files US insurers must publish. Free, no sign-up.`,
+    description: `What insurers pay for ${index.length} common services (scans, visits, therapy, labs) in each state, from the price files they must publish. Free.`,
     ld: [crumbs([['Cost guides', '/cost']])],
     data: { kind: 'index', procs: index, release },
   }
